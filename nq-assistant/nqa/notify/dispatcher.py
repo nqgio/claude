@@ -86,8 +86,8 @@ class Dispatcher:
                     raise RuntimeError(f"HTTP {r.status_code}")
                 wait = float(r.headers.get("retry-after", wait))
                 err = f"HTTP {r.status_code}"
-            except httpx.TransportError as e:
-                err = type(e).__name__
+            except (httpx.ConnectError, httpx.ConnectTimeout) as e:
+                err = type(e).__name__      # anything later may have been delivered: no retry
             if time.monotonic() + wait > end:
                 raise RuntimeError(err)
             await asyncio.sleep(wait)

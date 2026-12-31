@@ -2,12 +2,15 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 import os
+import signal
 import subprocess
 import sys
 import time
 import webbrowser
+from datetime import date
 from pathlib import Path
 
 import httpx
@@ -57,6 +60,10 @@ def health() -> dict | None:
         return None
 
 
+def _stopped_file() -> Path:
+    return data_dir() / "stopped.txt"
+
+
 def tell(title: str, body: str) -> None:
     from .notify.dispatcher import Dispatcher
 
@@ -80,19 +87,26 @@ def _exe(windowed: bool = True) -> str:
     return str(p)
 
 
-def supervise() -> int:
+def supervise(scheduled: bool = False) -> int:
     from .__main__ import setup_logging
     setup_logging("supervisor")
     lock = Lock("supervisor.lock")
     if not lock.acquire():
         log.info("already running")
         return 0
+    if scheduled and _stopped_file().exists() and \
+            _stopped_file().read_text() == str(date.today()):
+        log.info("you stopped the app today, so the schedule leaves it off")
+        lock.close()
+        return 0
+    _stopped_file().unlink(missing_ok=True)
     STOP().unlink(missing_ok=True)
     child: subprocess.Popen | None = None
     started = last_ok = time.monotonic()
-    failures = 0
-    if health():
+    failures, adopted = 0, None
+    if h := health():
         log.info("adopting an app that is already running")
+        adopted = h["pid"]
     else:
         child = _spawn()
     try:
@@ -123,6 +137,10 @@ def supervise() -> int:
             if child and child.poll() is None:
                 child.kill()
                 child.wait()
+            elif adopted:
+                with contextlib.suppress(OSError):
+                    os.kill(adopted, signal.SIGTERM)
+                adopted = None
             time.sleep(min(30, 2 ** min(failures - 1, 5)))
             child, started = _spawn(), time.monotonic()
             last_ok = started
@@ -169,6 +187,7 @@ def open() -> int:  # noqa: A001
 
 
 def stop() -> int:
+    _stopped_file().write_text(str(date.today()))
     STOP().touch()
     end = time.monotonic() + 15
     while health():

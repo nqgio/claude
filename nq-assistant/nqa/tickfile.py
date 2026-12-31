@@ -57,15 +57,10 @@ class TickRecorder:
         if d != self.day:
             self.close()
             self.f, self.day = self.path(d).open("a", encoding="utf-8"), d
-        self.f.write("".join(f"{t.ts:.6f},{t.price:g},{t.size}\n" if t.price < 1e5
-                             else f"{t.ts:.6f},{t.price:.2f},{t.size}\n" for t in ticks))
+        self.f.write("".join(f"{t.ts:.6f},{t.price:.2f},{t.size}\n" for t in ticks))
         if now - self._last_flush >= 1:
             self.f.flush()
             self._last_flush = now
-
-    def flush(self) -> None:
-        if self.f:
-            self.f.flush()
 
     def close(self) -> None:
         if self.f:

@@ -166,10 +166,10 @@ def databento_download(key: str, root: str, start: date, end: date, confirm) -> 
             tmp = folder / "ticks" / f"{r['day']}.part"
             with gzip.open(tmp, "wt") as f:
                 for t in store:
-                    f.write(f"{t.ts_event / 1e9:.6f},{t.price * 1e-9:.2f},{t.size}\n")
+                    f.write(f"{t.ts_event / 1e9:.6f},{t.price / 1e9:.2f},{t.size}\n")
             tmp.rename(folder / "ticks" / f"{r['day']}.csv.gz")
         else:
             write_bars(folder / "bars" / f"{r['symbol']}.csv", [
-                Bar(b.ts_event // 10**9, b.open * 1e-9, b.high * 1e-9, b.low * 1e-9, b.close * 1e-9,
+                Bar(b.ts_event // 10**9, b.open / 1e9, b.high / 1e9, b.low / 1e9, b.close / 1e9,
                     b.volume) for b in store])
         print(f"  {i}/{len(plan)} {r['schema']} {r['day'] or r['symbol']}", flush=True)

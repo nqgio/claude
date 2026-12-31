@@ -173,7 +173,7 @@ def journal_rows(setups: list[dict]) -> list[dict]:
             **{f"Fib {k}": v for k, v in fib.items() if k not in ("1", "0")},
             "Displacement score": d["displacement"]["score"] if d["displacement"] else "",
             "Rejection candle (ET)": t(rej[0]) if rej else "",
-            "Rejection O/H/L/C": "/".join(f"{x:g}" for x in rej[1:5]) if rej else "",
+            "Rejection O/H/L/C": "/".join(f"{x:.2f}" for x in rej[1:5]) if rej else "",
             "Potential entry": sig["price"] if sig else "", "Stop": p.get("stop", ""),
             "TP1": p.get("tp1", ""), "TP2": p.get("tp2") or "", "R:R TP1": _r(p.get("rr1")),
             "R:R TP2": _r(p.get("rr2")), "Contracts": p.get("contracts", ""),

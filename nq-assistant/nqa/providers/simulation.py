@@ -13,10 +13,10 @@ from .base import Provider
 
 T = 0.25
 # (minutes, target as a multiple of the leg, noise). 0 = sweep extreme, -1 = displacement extreme.
-SETUP = [(5, -0.12, 1.2), (1.2, 0.0, .8), (1.1, -0.24, .6), (4.0, -1.0, .9), (2.6, -0.42, .7),
-         (0.9, -0.56, .5), (1.5, -0.72, .6), (1.3, -0.46, .5), (1.2, -0.62, .5), (6, -1.9, 1.2),
+SETUP = [(3, -0.30, .7), (1.2, 0.0, .8), (1.1, -0.24, .6), (4.0, -1.0, .9), (2.6, -0.40, .5),
+         (0.9, -0.56, .4), (1.5, -0.72, .5), (1.3, -0.35, .3), (1.2, -0.62, .4), (6, -1.9, 1.2),
          (6, -1.55, 1.3)]
-FAILED = [(5, -0.12, 1.2), (1.2, 0.0, .8), (1.1, -0.24, .6), (4.0, -1.0, .9), (3.0, -0.18, .8),
+FAILED = [(3, -0.30, .7), (1.2, 0.0, .8), (1.1, -0.24, .6), (4.0, -1.0, .9), (3.0, -0.18, .8),
           (4, 0.35, 1.0)]
 
 
@@ -77,7 +77,7 @@ def session(d: date, scenario: str, seed: int, hist: list[Bar]) -> list[Tick]:
         top = edge + s * p.r.uniform(8, 16)      # how far beyond the liquidity it pokes
         gap = abs(top - p.px)
         if gap > leg * 0.5:                      # walk to the level first
-            seg = p.leg(t, gap / 22, top - s * leg * 0.15, 1.2)
+            seg = p.leg(t, gap / 22, top - s * leg * 0.4, .8)
             out.extend(seg)
             t = seg[-1].ts
         for minutes, k, noise in shape:
@@ -88,8 +88,8 @@ def session(d: date, scenario: str, seed: int, hist: list[Bar]) -> list[Tick]:
     def chop(minutes: float) -> None:
         nonlocal t
         mid, stop = p.px, t + minutes * 60
-        while t < stop:
-            seg = p.leg(t, p.r.uniform(1, 3), mid + p.r.uniform(-14, 14), 1.0)
+        while t < stop:                          # short, overlapping swings that go nowhere
+            seg = p.leg(t, p.r.uniform(.2, .7), mid + p.r.uniform(-8, 8), 1.0)
             out.extend(seg)
             t = seg[-1].ts
 

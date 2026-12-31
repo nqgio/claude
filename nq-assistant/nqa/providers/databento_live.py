@@ -12,11 +12,11 @@ from .base import Provider, ProviderError, split_history
 
 log = logging.getLogger("nqa.databento")
 DATASET = "GLBX.MDP3"
-PX = 1e-9
+PX = 1e9                    # Databento prices are integers in units of 1e-9
 
 
 def to_tick(rec) -> Tick:
-    return Tick(rec.ts_event / 1e9, rec.price * PX, max(1, rec.size))
+    return Tick(rec.ts_event / 1e9, rec.price / PX, max(1, rec.size))
 
 
 def fetch_history(key: str, symbol: str, days: int = 5) -> list[Bar]:
@@ -28,12 +28,12 @@ def fetch_history(key: str, symbol: str, days: int = 5) -> list[Bar]:
     start = int((time.time() - days * 86400) * 1e9)
     store = h.timeseries.get_range(dataset=DATASET, schema="ohlcv-1m", symbols=[symbol],
                                    stype_in="raw_symbol", start=start, end=end)
-    return [Bar(r.ts_event // 1_000_000_000, r.open * PX, r.high * PX, r.low * PX, r.close * PX,
+    return [Bar(r.ts_event // 1_000_000_000, r.open / PX, r.high / PX, r.low / PX, r.close / PX,
                 r.volume) for r in store]
 
 
 class DatabentoProvider(Provider):
-    name, exact_resume = "databento", True
+    name = "databento"
 
     async def run(self, sink, resume_from) -> None:
         import databento as db

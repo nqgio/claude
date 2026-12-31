@@ -38,8 +38,6 @@ def split_history(cfg: Settings, bars: list[Bar], ticks_from: float) -> tuple[li
 class Provider:
     name = "base"
     run_kind = "LIVE"          # LIVE | SIM | REPLAY
-    #: provider can resend trades from an exact moment, so a reconnect leaves no hole
-    exact_resume = False
 
     def __init__(self, cfg: Settings, symbol: str) -> None:
         self.cfg, self.symbol = cfg, symbol

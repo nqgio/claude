@@ -60,6 +60,7 @@ class StrategyCfg(_S):
     disp_efficiency: float = Field(0.5, ge=0.1, le=1)       # net move / total path
     disp_consecutive: int = Field(2, ge=1, le=10)
     disp_min_score: int = Field(4, ge=1, le=5)              # criteria passed out of 5
+    disp_min_points: float = Field(0.0, ge=0, le=500)       # smallest leg in points; 0 = off
     disp_max_bars: int = Field(15, ge=1, le=60)             # candles from sweep extreme
     atr_period: int = Field(14, ge=2, le=100)
     # --- Fibonacci

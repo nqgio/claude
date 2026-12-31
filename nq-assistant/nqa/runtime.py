@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import statistics
 import time
@@ -63,7 +64,6 @@ class Runtime:
         self.state, self.detail = "off", ""
         self.connected = False
         self.ever_live = False
-        self.behind = True                  # until a trade arrives that is current
         self.last_tick_ts = 0.0
         self.last_seen = 0.0                # clock time of the last trade received
         self.last_beat = 0.0
@@ -142,9 +142,11 @@ class Runtime:
         while True:
             self._restart.clear()
             if not self._wanted():
-                if self.connected or self.state != "off":
-                    self._reset()
-                self.detail = "Outside session hours"
+                # Today's chart and summary stay visible; the next session starts from scratch.
+                self.provider, self.connected = None, False
+                self.state, self.detail = "off", "Outside session hours"
+                if self.summary and not self.summary_final:
+                    self._finish_session(final=True)
                 await self._sleep(5)
                 continue
             fresh = not self.simulated and self.engine.td not in (None, trade_date(now_utc()))
@@ -156,7 +158,7 @@ class Runtime:
                     self._problem("error", str(e))
                     await self._restart.wait()
                     continue
-            self.state, self.behind = "connecting", True
+            self.state = "connecting"
             run = asyncio.create_task(self.provider.run(self, self.last_tick_ts or None))
             again = asyncio.create_task(self._restart.wait())
             try:
@@ -179,7 +181,9 @@ class Runtime:
             except ProviderError as e:
                 self._problem("error", str(e))
                 backoff = 30.0
-            except (ConnectionError, OSError, asyncio.TimeoutError) as e:
+            except Exception as e:          # whatever a feed throws, reconnect
+                if not isinstance(e, (OSError, asyncio.TimeoutError)):
+                    log.exception("feed failed")
                 self._problem("disconnected", str(e) or type(e).__name__)
             finally:
                 again.cancel()
@@ -189,8 +193,6 @@ class Runtime:
             self.connected = False
             await self._sleep(backoff)
             backoff = min(15.0, backoff * 2) if backoff < 30 else 1.0
-            if self.provider and not self._wanted():
-                self.provider = None
 
     async def _sleep(self, s: float) -> None:
         try:
@@ -201,6 +203,8 @@ class Runtime:
     async def _begin(self) -> None:
         """New day, first start, or restart after a crash or settings change."""
         self._reset()
+        if self.recorder:
+            self.recorder.close()
         root, today = self.cfg.risk.instrument, trade_date(now_utc())
         self.provider = None
         self.provider = make_provider(self.cfg, self.cfg.data.symbol_override or raw_symbol(root, today))
@@ -217,11 +221,16 @@ class Runtime:
             self.busy_with_recovery = True
             log.info("recovering today's session from disk")
             self.engine.warmup(read_bars(bars))
+            changes = self._bias_changes()
             for i, t in enumerate(read_ticks(ticks)):
+                while changes and changes[0][0] <= t.ts:
+                    self.engine.set_manual_bias(changes.pop(0)[1])
                 self.engine.on_tick(t)
                 self.last_tick_ts = t.ts
                 if i % CHUNK == 0:
                     await asyncio.sleep(0)
+            for _, b in changes:
+                self.engine.set_manual_bias(b)
             self.busy_with_recovery = False
 
     # ---- Sink interface, called by providers
@@ -306,7 +315,7 @@ class Runtime:
                              f"feed-{int(self.now())}")
 
     def _recovered(self) -> None:
-        self.state, self.behind = "live", False
+        self.state = "live"
         if self.incident and self.incident_told:
             self._system("info", "MARKET DATA RESTORED", "Live prices are back. Signals resume.",
                          f"feed-ok-{int(self.now())}")
@@ -339,6 +348,8 @@ class Runtime:
             if not self.simulated and self._wanted():
                 self._news(before, now)
                 self._watch_connection(now)
+            elif self.connected and not self.simulated:
+                self.restart_feed()         # the day is over: disconnect
 
     def _watch_connection(self, now: float) -> None:
         """Speak up when the feed never comes up, not only when it drops."""
@@ -464,7 +475,8 @@ class Runtime:
         rows = [r for r in self.store.setups(run=self.run_id) if r["date"] == day]
         sims = [r["data"]["signal"]["sim"] for r in rows if r["data"].get("signal")]
         trades = [t for t in self.store.trades(self.run_id) if t["date"] == day]
-        notes = [x for x in self.store.notifications(500, self.run_id)]
+        notes = [x for x in self.store.notifications(500, self.run_id)
+                 if str(trade_date(x["ts"])) == day]
         reasons: dict[str, int] = {}
         for r in rows:
             if why := r["data"].get("reason"):
@@ -487,8 +499,20 @@ class Runtime:
         now = self.now()
         self._day_state = self.store.day_state(self.run_id, str(trade_date(now)))
 
+    def _bias_changes(self) -> list[list]:
+        """Today's manual overrides as [time, bias], so a restart does not forget them."""
+        try:
+            d = json.loads((data_dir() / "bias.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return []
+        return d["changes"] if d.get("date") == str(trade_date(now_utc())) else []
+
     def set_bias(self, bias: str | None) -> None:
         self.engine.set_manual_bias(bias)
+        if not self.simulated:
+            atomic_write(data_dir() / "bias.json", json.dumps({
+                "date": str(trade_date(now_utc())),
+                "changes": [*self._bias_changes(), [self.engine.now, bias]]}))
 
     def apply_settings(self, new: Settings) -> bool:
         """Returns whether the feed restarts. Detection settings rebuild today from recorded data."""

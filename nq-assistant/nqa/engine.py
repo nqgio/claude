@@ -367,7 +367,7 @@ class Engine:
         ]
         score = sum(x["ok"] for x in crit)
         return {"criteria": crit, "score": score, "size": size, "atr": atr,
-                "passed": crit[0]["ok"] and score >= c.disp_min_score}
+                "passed": crit[0]["ok"] and size >= c.disp_min_points and score >= c.disp_min_score}
 
     # ================================================================== fib -> rejection
     def _setup_tick(self, st: Setup, q: float, ts: float) -> None:

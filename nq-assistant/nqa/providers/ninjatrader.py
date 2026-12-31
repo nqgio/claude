@@ -15,7 +15,7 @@ from .base import Provider, ProviderError, split_history
 
 
 class NinjaTraderProvider(Provider):
-    name, exact_resume = "ninjatrader", True
+    name = "ninjatrader"
 
     async def run(self, sink, resume_from) -> None:
         conn: asyncio.Queue = asyncio.Queue(maxsize=1)

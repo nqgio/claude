@@ -75,7 +75,9 @@ def main() -> int:
     ap = argparse.ArgumentParser(prog="nqa", description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("run", help="run the app in this window")
-    sub.add_parser("supervise", help="run the app and restart it if it fails")
+    s = sub.add_parser("supervise", help="run the app and restart it if it fails")
+    s.add_argument("--scheduled", action="store_true",
+                   help="started by Task Scheduler: respect a manual stop today")
     sub.add_parser("open", help="start the app if needed and open the dashboard")
     sub.add_parser("stop", help="stop the app")
     sub.add_parser("status", help="show whether the app is running")
@@ -87,6 +89,8 @@ def main() -> int:
         return asyncio.run(serve())
     if a.cmd in ("supervise", "open", "stop", "status"):
         from . import supervisor
+        if a.cmd == "supervise":
+            return supervisor.supervise(a.scheduled)
         return getattr(supervisor, a.cmd)()
     return bt.main(a)
 
