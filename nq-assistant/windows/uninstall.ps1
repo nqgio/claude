@@ -1,10 +1,10 @@
 <#
-Removes NQ Assistant. Your journal, recordings and settings stay in %LOCALAPPDATA%\NQAssistant\data
+Removes NQ Assistant. Your journal, recordings and settings stay in %USERPROFILE%\NQAssistant\data
 unless you add -DeleteData, which also removes the saved keys from Windows Credential Manager.
 #>
 param([switch]$DeleteData)
 $ErrorActionPreference = 'Stop'
-$Root = Join-Path $env:LOCALAPPDATA 'NQAssistant'
+$Root = Join-Path $env:USERPROFILE 'NQAssistant'
 $App = Join-Path $Root 'app'
 $Python = Join-Path $Root 'venv\Scripts\python.exe'
 
@@ -18,7 +18,7 @@ if ((Test-Path $Python) -and (Test-Path $App)) {
     finally { Pop-Location }
 }
 $remove = @((Join-Path ([Environment]::GetFolderPath('Desktop')) 'NQ Assistant.lnk'),
-            (Join-Path ([Environment]::GetFolderPath('Programs')) 'NQ Assistant'),
+            (Join-Path $Root 'Stop NQ Assistant.lnk'),
             'HKCU:\Software\Classes\AppUserModelId\NQAssistant.TradingAlerts',
             $App, (Join-Path $Root 'venv'))
 if ($DeleteData) { $remove += (Join-Path $Root 'data') }

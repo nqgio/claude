@@ -176,7 +176,8 @@ def data_dir() -> Path:
     if env := os.environ.get("NQA_DATA_DIR"):
         p = Path(env)
     elif sys.platform == "win32":
-        p = Path(os.environ["LOCALAPPDATA"]) / "NQAssistant" / "data"
+        # Not AppData: Windows gives programs started by a packaged app a private copy of that.
+        p = Path.home() / "NQAssistant" / "data"
     else:
         p = Path.home() / ".nq-assistant"
     p.mkdir(parents=True, exist_ok=True)

@@ -1,6 +1,6 @@
 <#
 Installs or updates NQ Assistant for the current Windows user. Needs no administrator rights.
-Everything goes in %LOCALAPPDATA%\NQAssistant: app (code), venv (Python packages), data (yours).
+Everything goes in %USERPROFILE%\NQAssistant: app (code), venv (Python packages), data (yours).
   -NoSchedule   do not start it automatically on weekday mornings
   -NoOpen       do not start it when the installation is done
 #>
@@ -9,7 +9,7 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
 $Source = Split-Path -Parent $PSScriptRoot
-$Root = Join-Path $env:LOCALAPPDATA 'NQAssistant'
+$Root = Join-Path $env:USERPROFILE 'NQAssistant'
 $App = Join-Path $Root 'app'
 $Venv = Join-Path $Root 'venv'
 $Python = Join-Path $Venv 'Scripts\python.exe'
@@ -75,8 +75,6 @@ try { Invoke-Native 'Loading the app' { & $Python -c 'import nqa.server, nqa.sup
 finally { Pop-Location }
 
 $shell = New-Object -ComObject WScript.Shell
-$startMenu = Join-Path ([Environment]::GetFolderPath('Programs')) 'NQ Assistant'
-New-Item -ItemType Directory -Force $startMenu | Out-Null
 function Set-Shortcut([string]$Path, [string]$Arguments, [string]$Description) {
     $s = $shell.CreateShortcut($Path)
     $s.TargetPath = $PythonW
@@ -87,8 +85,7 @@ function Set-Shortcut([string]$Path, [string]$Arguments, [string]$Description) {
     $s.Save()
 }
 Set-Shortcut (Join-Path ([Environment]::GetFolderPath('Desktop')) 'NQ Assistant.lnk') '-m nqa open' 'Start NQ Assistant and open the dashboard'
-Set-Shortcut (Join-Path $startMenu 'NQ Assistant.lnk') '-m nqa open' 'Start NQ Assistant and open the dashboard'
-Set-Shortcut (Join-Path $startMenu 'Stop NQ Assistant.lnk') '-m nqa stop' 'Stop NQ Assistant until you start it again or the next trading day'
+Set-Shortcut (Join-Path $Root 'Stop NQ Assistant.lnk') '-m nqa stop' 'Stop NQ Assistant until you start it again or the next trading day'
 
 if ($NoSchedule) {
     Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$false

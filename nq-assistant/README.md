@@ -15,7 +15,7 @@ You need Windows 10 or 11 and Python 3.12 or 3.13 (`winget install Python.Python
 1. Download this folder and double-click `Install.bat`. No administrator rights are needed.
 2. The dashboard opens. Later, use the **NQ Assistant** shortcut on your desktop.
 
-Everything goes in `%LOCALAPPDATA%\NQAssistant`: `app` is the code, `venv` its Python packages, and
+Everything goes in `%USERPROFILE%\NQAssistant` (for example `C:\Users\you\NQAssistant`): `app` is the code, `venv` its Python packages, and
 `data` your settings, journal, recordings and logs. To update, run `Install.bat` from the new
 version; your data stays. To remove it, run `windows\Uninstall.bat`.
 
@@ -59,11 +59,11 @@ power plans block wake timers.
 If the app crashes or freezes, a second process restarts it, tells you, and it catches up on what it
 missed. Alerts for things that happened while it was down are not sent.
 
-Stopping it (Start menu > Stop NQ Assistant) keeps it off until you start it or the next trading day.
+Stopping it (the *Stop NQ Assistant* shortcut in that folder) keeps it off until you start it or the next trading day.
 
 ## Backtest
 
-    cd %LOCALAPPDATA%\NQAssistant\app
+    cd %USERPROFILE%\NQAssistant\app
     ..\venv\Scripts\python -m nqa import-data databento
     ..\venv\Scripts\python -m nqa backtest
 
@@ -80,7 +80,7 @@ sessions are recorded and can be added with `import-data recorded`. Results appe
 - **Signals suspended**: prices are missing, late or disconnected. The app reconnects by itself.
 - **No Windows notification**: check Settings > System > Notifications in Windows, and Do Not
   Disturb. Then use *Try an alert* on the Settings page.
-- **It does not open**: read `app.log` and `supervisor.log` in `%LOCALAPPDATA%\NQAssistant\data\logs`.
+- **It does not open**: read `app.log` and `supervisor.log` in `%USERPROFILE%\NQAssistant\data\logs`.
 
 ## For development
 
