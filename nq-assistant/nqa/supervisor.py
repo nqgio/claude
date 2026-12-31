@@ -180,7 +180,8 @@ def open() -> int:  # noqa: A001
     for root in ("ProgramFiles(x86)", "ProgramFiles"):
         edge = Path(os.environ.get(root, "")) / "Microsoft/Edge/Application/msedge.exe"
         if sys.platform == "win32" and edge.exists():
-            subprocess.Popen([str(edge), f"--app={url}", "--window-size=1600,960"])
+            subprocess.Popen([str(edge), f"--app={url}", "--window-size=1600,960"],
+                             cwd=Path.home())
             return 0
     webbrowser.open(url)
     return 0
@@ -195,6 +196,10 @@ def stop() -> int:
             print("The app did not stop in time.")
             return 1
         time.sleep(0.3)
+    lock = Lock("supervisor.lock")          # an update replaces the files, so wait for it too
+    while not lock.acquire() and time.monotonic() < end:
+        time.sleep(0.3)
+    lock.close()
     print("Stopped.")
     return 0
 
