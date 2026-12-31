@@ -623,6 +623,19 @@ class Engine:
             out.append({"label": label, "state": state})
         return out
 
+    def preview(self, st: Setup | None) -> dict | None:
+        """What the trade would look like if price reached the entry level now. Not a signal."""
+        if st is None or st.state not in ("fib", "armed"):
+            return None
+        q = st.fib(self.cfg.strategy.entry_fib)
+        return self.plan_for(st, q).to_dict() | {"price": st.p(q)}
+
+    def track(self) -> list[dict]:
+        """Key moments of every setup today, for the session timeline."""
+        return [{"id": x.id, "direction": x.direction, "state": x.state, "sweep": x.sweep_ts,
+                 "armed": x.armed_ts, "entry": x.signal.ts if x.signal else None, "end": x.end_ts}
+                for x in self.history]
+
     def current_setup(self) -> Setup | None:
         """The setup worth showing: the furthest along, else the most recent."""
         live = [x for x in self.setups.values() if x] + \

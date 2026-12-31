@@ -64,7 +64,8 @@ def group(trades: list[Trade], key) -> dict[str, dict]:
     g: dict[str, list[Trade]] = defaultdict(list)
     for t in trades:
         g[key(t)].append(t)
-    return {k: stats(g[k]) for k in sorted(g)}
+    out = {k: stats(g[k]) for k in sorted(g)}
+    return {k: v | {"verdict": verdict(v)} for k, v in out.items()}
 
 
 def quarter_hour(t: Trade) -> str:

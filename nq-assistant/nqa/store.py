@@ -56,6 +56,10 @@ class Store:
     def save_ai(self, run: str, sid: str, ai: dict) -> None:
         self._q("UPDATE setups SET ai=? WHERE run=? AND id=?", (json.dumps(ai), run, sid))
 
+    def ai(self, run: str, sid: str) -> dict | None:
+        r = self._q("SELECT ai FROM setups WHERE run=? AND id=?", (run, sid))
+        return json.loads(r[0]["ai"]) if r and r[0]["ai"] else None
+
     @staticmethod
     def _setup(r: sqlite3.Row, chart: bool = False) -> dict:
         d = {k: r[k] for k in ("run", "id", "date", "instrument", "symbol", "direction", "state",

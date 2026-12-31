@@ -486,7 +486,8 @@ class Runtime:
             "entries": len(sims),
             "sim_outcomes": {k: sum(x["outcome"] == k for x in sims)
                              for k in ("target", "stop", "time", "open", "unverified")},
-            "sim_points": round(sum(x["points"] or 0 for x in sims), 2),
+            "sim_points": round(sum(x["points"] or 0 for x in sims
+                                    if x["outcome"] != "unverified"), 2),
             "cancelled": reasons, "trades": len(trades),
             "pnl": round(sum(t["pnl_per_account"] or 0 for t in trades), 2),
             "suppressed": sum(x["status"].startswith("suppressed") for x in notes),
@@ -555,7 +556,9 @@ class Runtime:
             "bias": {"value": e.bias, "manual": e.manual_bias, "parts": e.bias_detail},
             "levels": [l.to_dict() for l in e.book.levels.values()
                        if l.status not in ("broken", "taken")] + e.book.provisional(),
-            "setup": e.snapshot(st) if st else None, "others": others,
+            "setup": e.snapshot(st) if st else None, "others": others, "preview": e.preview(st),
+            "track": e.track(), "min_rr": self.cfg.risk.min_rr,
+            "ai": self.store.ai(self.run_id, st.id) if st and self.cfg.ai.enabled else None,
             "checklist": e.checklist(st if st and (st.active or st.state == "signaled" or
                                                    e.now - (st.end_ts or 0) < 180) else None),
             "atr": round(e.atr.value, 2), "bar": e.builder.cur.to_list() if e.builder.cur else None,
