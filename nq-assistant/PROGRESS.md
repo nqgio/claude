@@ -32,6 +32,7 @@ In the Linux build environment, 238 automated tests:
 
 On the user's PC (Windows 11, Python 3.12):
 - the installer, the desktop shortcut's existence and the scheduled task's settings
+- updating over a running copy, which also stops it cleanly
 - the app started by Task Scheduler and played a full simulated session with alerts; neither the
   notification nor the sound channel reported an error
 
@@ -57,4 +58,6 @@ On the user's PC (Windows 11, Python 3.12):
   is why everything is in `C:\Users\<name>\NQAssistant`. Start the app through Task Scheduler, not
   directly from a Claude session, or it runs inside that redirection.
 - `frontend` must be rebuilt (`npm run build`) after a change; `nqa/web` is committed.
+- Two stray shortcuts from a first install attempt remain in the Start menu folder `NQ Assistant`. The
+  PC's rules do not let Claude touch that folder; the user can delete it.
 - To update the PC, run `Install.bat` from a new download. Data and settings are kept.
