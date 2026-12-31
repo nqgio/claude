@@ -101,6 +101,8 @@ else {
     }
     $trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday, Tuesday, Wednesday, Thursday, Friday -At $at
     $trigger.Repetition = (New-ScheduledTaskTrigger -Once -At $at -RepetitionInterval (New-TimeSpan -Minutes 5) -RepetitionDuration (New-TimeSpan -Hours 3)).Repetition
+    # Plain local time. With a UTC offset, Windows would keep the winter hour after the clocks change.
+    $trigger.StartBoundary = $at.ToString('yyyy-MM-ddTHH:mm:ss')
     $action = New-ScheduledTaskAction -Execute $PythonW -Argument '-m nqa supervise --scheduled' -WorkingDirectory $App
     # Priority 4 is normal. The default, 7, would run the app behind everything else on the PC.
     $settings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -StartWhenAvailable -WakeToRun `
